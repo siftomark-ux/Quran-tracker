@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Quran Hifz Tracker — Surah Mulk & Kahf</title>
+
+<!-- PWA -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0d4f35">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Hifz Tracker">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Cinzel:wght@400;600;700&family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --emerald: #0d4f35;
+    --emerald-mid: #1a6b47;
+    --emerald-light: #2d9660;
+    --gold: #c9a84c;
+    --gold-light: #e8c97a;
+    --gold-pale: #fdf6e3;
+    --cream: #faf8f3;
+    --ink: #1a1a2e;
+    --text: #2c3e50;
+    --muted: #7f8c8d;
+    --white: #ffffff;
+    --shadow: 0 8px 32px rgba(13,79,53,0.15);
+    --shadow-gold: 0 4px 20px rgba(201,168,76,0.3);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Lato', sans-serif;
+    background: var(--cream);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Background pattern */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      radial-gradient(circle at 20% 20%, rgba(13,79,53,0.06) 0%, transparent 50%),
+      radial-gradient(circle at 80% 80%, rgba(201,168,76,0.06) 0%, transparent 50%),
+      url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%230d4f35' fill-opacity='0.03'%3E%3Cpath d='M30 0 L60 30 L30 60 L0 30 Z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container { position: relative; z-index: 1; max-width: 900px; margin: 0 auto; padding: 20px 16px 60px; }
+
+  /* Header */
+  .hero {
+    text-align: center;
+    padding: 40px 20px 30px;
+    position: relative;
+  }
+  .bismillah {
+    font-family: 'Amiri', serif;
+    font-size: 2rem;
+    color: var(--emerald);
+    letter-spacing: 0.05em;
+    margin-bottom: 8px;
+    opacity: 0;
+    animation: fadeDown 0.8s ease forwards 0.1s;
+  }
+  .hero-title {
+    font-family: 'Cinzel', serif;
+    font-size: clamp(1.6rem, 5vw, 2.6rem);
+    font-weight: 700;
+    color: var(--emerald);
+    letter-spacing: 0.08em;
+    line-height: 1.2;
+    opacity: 0;
+    animation: fadeDown 0.8s ease forwards 0.2s;
+  }
+  .hero-subtitle {
+    font-family: 'Lato', sans-serif;
+    font-size: 0.95rem;
+    color: var(--muted);
+    margin-top: 8px;
+    font-weight: 300;
+    letter-spacing: 0.05em;
+    opacity: 0;
+    animation: fadeDown 0.8s ease forwards 0.3s;
+  }
+  .gold-line {
+    width: 80px; height: 3px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+    margin: 16px auto;
+    opacity: 0;
+    animation: fadeDown 0.8s ease forwards 0.4s;
+  }
+
+  /* Stats bar */
+  .stats-bar {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 28px;
+    opacity: 0;
+    animation: fadeUp 0.8s ease forwards 0.5s;
+  }
+  .stat-card {
+    background: var(--white);
+    border: 1px solid rgba(201,168,76,0.25);
+    border-radius: 16px;
+    padding: 16px 12px;
+    text-align: center;
+    box-shadow: var(--shadow);
+    position: relative;
+    overflow: hidden;
+  }
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--emerald), var(--gold));
+  }
+  .stat-num {
+    font-family: 'Cinzel', serif;
+    font-size: 1.9rem;
+    font-weight: 700;
+    color: var(--emerald);
+    line-height: 1;
+  }
+  .stat-label {
+    font-size: 0.72rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-top: 4px;
+  }
+  .stat-sub {
+    font-size: 0.75rem;
+    color: var(--gold);
+    font-weight: 700;
+    margin-top: 2px;
+  }
+
+  /* Overall progress */
+  .overall-progress {
+    background: linear-gradient(135deg, var(--emerald) 0%, #0a3d2a 100%);
+    border-radius: 20px;
+    padding: 20px 24px;
+    margin-bottom: 28px;
+    color: var(--white);
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    box-shadow: var(--shadow);
+    opacity: 0;
+    animation: fadeUp 0.8s ease forwards 0.55s;
+  }
+  .overall-left { flex: 1; }
+  .overall-title { font-family: 'Cinzel', serif; font-size: 0.8rem; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.7; }
+  .overall-pct { font-family: 'Cinzel', serif; font-size: 2.2rem; font-weight: 700; color: var(--gold-light); line-height: 1; margin: 4px 0; }
+  .overall-detail { font-size: 0.8rem; opacity: 0.7; }
+  .overall-right { width: 100px; height: 100px; position: relative; flex-shrink: 0; }
+  .donut-svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .donut-bg { fill: none; stroke: rgba(255,255,255,0.1); stroke-width: 8; }
+  .donut-fill { fill: none; stroke: var(--gold); stroke-width: 8; stroke-linecap: round; transition: stroke-dasharray 1s ease; }
+  .donut-text { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: 'Cinzel', serif; font-size: 1.1rem; font-weight: 700; color: var(--gold-light); }
+
+  /* Section tabs */
+  .section-tabs {
+    display: flex; gap: 8px; margin-bottom: 20px;
+    opacity: 0; animation: fadeUp 0.8s ease forwards 0.6s;
+  }
+  .tab-btn {
+    flex: 1; padding: 10px 8px;
+    border: 2px solid transparent;
+    border-radius: 12px;
+    background: var(--white);
+    font-family: 'Cinzel', serif;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    color: var(--muted);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+  }
+  .tab-btn.active {
+    background: var(--emerald);
+    color: var(--gold-light);
+    border-color: var(--emerald);
+    box-shadow: var(--shadow);
+  }
+  .tab-btn:not(.active):hover {
+    border-color: var(--emerald-light);
+    color: var(--emerald);
+  }
+  .tab-icon { font-size: 1rem; display: block; margin-bottom: 2px; }
+
+  /* Section header */
+  .section-header {
+    display: flex; align-items: center; gap: 12px;
+    margin-bottom: 16px; padding: 16px 20px;
+    background: var(--white);
+    border-radius: 16px;
+    border-left: 4px solid var(--gold);
+    box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+    opacity: 0; animation: fadeUp 0.8s ease forwards 0.65s;
+  }
+  .section-arabic { font-family: 'Amiri', serif; font-size: 1.6rem; color: var(--emerald); }
+  .section-info { flex: 1; }
+  .section-name { font-family: 'Cinzel', serif; font-size: 1rem; font-weight: 700; color: var(--emerald); }
+  .section-desc { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+  .section-badge {
+    background: linear-gradient(135deg, var(--emerald), var(--emerald-mid));
+    color: var(--gold-light);
+    font-family: 'Cinzel', serif;
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 6px 14px;
+    border-radius: 20px;
+    letter-spacing: 0.05em;
+  }
+
+  /* Calendar grid */
+  .calendar-section {
+    opacity: 0; animation: fadeUp 0.8s ease forwards 0.7s;
+  }
+
+  .week-header {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+    margin-bottom: 4px;
+    padding: 0 2px;
+  }
+  .week-day-label {
+    text-align: center;
+    font-size: 0.65rem;
+    font-weight: 700;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 4px 0;
+  }
+
+  .days-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 5px;
+    padding: 2px;
+  }
+
+  .day-card {
+    background: var(--white);
+    border: 1.5px solid rgba(13,79,53,0.1);
+    border-radius: 12px;
+    padding: 6px 4px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    position: relative;
+    overflow: hidden;
+    min-height: 70px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 3px;
+  }
+  .day-card:hover:not(.future) { transform: translateY(-2px); box-shadow: var(--shadow-gold); border-color: var(--gold); }
+  .day-card.today { border-color: var(--gold); box-shadow: var(--shadow-gold); }
+  .day-card.today .day-num { color: var(--gold); }
+  .day-card.future { opacity: 0.45; cursor: default; }
+  .day-card.completed-all {
+    background: linear-gradient(135deg, #e8f5ee, #d4edda);
+    border-color: var(--emerald-light);
+  }
+  .day-card.completed-partial {
+    background: linear-gradient(135deg, #fdf6e3, #fef9ec);
+    border-color: var(--gold);
+  }
+  .day-card.missed {
+    background: #fff5f5;
+    border-color: #ffcdd2;
+  }
+
+  .day-num {
+    font-family: 'Cinzel', serif;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--emerald);
+    line-height: 1;
+  }
+  .day-date-small { font-size: 0.55rem; color: var(--muted); letter-spacing: 0.03em; }
+
+  .day-checks {
+    display: flex; flex-direction: column; gap: 2px; width: 100%;
+  }
+  .day-check-item {
+    display: flex; align-items: center; justify-content: center; gap: 2px;
+    font-size: 0.52rem;
+    color: var(--muted);
+    padding: 2px 3px;
+    border-radius: 4px;
+    background: rgba(0,0,0,0.03);
+  }
+  .day-check-item.done {
+    background: rgba(13,79,53,0.1);
+    color: var(--emerald);
+    font-weight: 700;
+  }
+  .check-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--muted);
+    opacity: 0.4;
+    flex-shrink: 0;
+  }
+  .check-dot.done { background: var(--emerald); opacity: 1; }
+  .check-dot.kahf { background: var(--gold); opacity: 1; }
+
+  /* Modal */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(13,79,53,0.5);
+    backdrop-filter: blur(4px);
+    z-index: 100;
+    display: none; align-items: center; justify-content: center;
+    padding: 16px;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--white);
+    border-radius: 24px;
+    padding: 28px 24px;
+    max-width: 380px;
+    width: 100%;
+    box-shadow: 0 24px 64px rgba(13,79,53,0.3);
+    position: relative;
+    animation: modalIn 0.3s ease;
+  }
+  @keyframes modalIn { from { transform: scale(0.9) translateY(20px); opacity: 0; } to { transform: scale(1) translateY(0); opacity: 1; } }
+
+  .modal-date {
+    font-family: 'Cinzel', serif;
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .modal-day-num {
+    font-family: 'Cinzel', serif;
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--emerald);
+    line-height: 1;
+    margin-bottom: 16px;
+  }
+  .modal-divider { height: 1px; background: linear-gradient(90deg, transparent, var(--gold), transparent); margin: 16px 0; }
+
+  .task-group { margin-bottom: 16px; }
+  .task-group-title {
+    font-family: 'Cinzel', serif;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--emerald);
+    margin-bottom: 10px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .task-group-arabic { font-family: 'Amiri', serif; font-size: 1.1rem; font-weight: normal; }
+
+  .task-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 14px;
+    border-radius: 12px;
+    border: 1.5px solid rgba(13,79,53,0.1);
+    margin-bottom: 8px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    user-select: none;
+  }
+  .task-item:hover { border-color: var(--emerald-light); background: rgba(13,79,53,0.03); }
+  .task-item.checked { background: linear-gradient(135deg, #e8f5ee, #d4f0df); border-color: var(--emerald-light); }
+  .task-item.checked-gold { background: linear-gradient(135deg, #fdf6e3, #fef4c8); border-color: var(--gold); }
+
+  .task-checkbox {
+    width: 22px; height: 22px;
+    border-radius: 6px;
+    border: 2px solid var(--muted);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.2s ease;
+    font-size: 0.75rem;
+  }
+  .task-item.checked .task-checkbox { background: var(--emerald); border-color: var(--emerald); }
+  .task-item.checked-gold .task-checkbox { background: var(--gold); border-color: var(--gold); }
+
+  .task-label { font-size: 0.85rem; color: var(--text); flex: 1; }
+  .task-label strong { color: var(--emerald); font-size: 0.78rem; }
+
+  .modal-note {
+    font-size: 0.75rem;
+    color: var(--muted);
+    font-style: italic;
+    text-align: center;
+    margin-top: 8px;
+  }
+
+  .modal-close {
+    position: absolute; top: 16px; right: 16px;
+    background: rgba(13,79,53,0.08);
+    border: none; border-radius: 50%;
+    width: 32px; height: 32px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; font-size: 1rem; color: var(--emerald);
+    transition: all 0.2s;
+  }
+  .modal-close:hover { background: var(--emerald); color: white; }
+
+  .modal-save {
+    width: 100%;
+    padding: 13px;
+    background: linear-gradient(135deg, var(--emerald), var(--emerald-mid));
+    color: var(--gold-light);
+    border: none;
+    border-radius: 14px;
+    font-family: 'Cinzel', serif;
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+    margin-top: 16px;
+    transition: all 0.2s ease;
+    box-shadow: 0 4px 16px rgba(13,79,53,0.3);
+  }
+  .modal-save:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(13,79,53,0.4); }
+
+  /* Motivational quote */
+  .quote-box {
+    background: linear-gradient(135deg, var(--emerald), #0a3d2a);
+    border-radius: 20px;
+    padding: 24px;
+    text-align: center;
+    margin-top: 24px;
+    color: var(--white);
+    opacity: 0;
+    animation: fadeUp 0.8s ease forwards 0.9s;
+  }
+  .quote-arabic { font-family: 'Amiri', serif; font-size: 1.3rem; color: var(--gold-light); margin-bottom: 8px; }
+  .quote-text { font-size: 0.82rem; opacity: 0.8; line-height: 1.6; }
+  .quote-ref { font-family: 'Cinzel', serif; font-size: 0.65rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--gold); margin-top: 8px; }
+
+  /* Streak bar */
+  .streak-box {
+    display: flex; align-items: center; gap: 12px;
+    background: var(--white);
+    border-radius: 16px;
+    padding: 14px 18px;
+    margin-bottom: 20px;
+    border: 1px solid rgba(201,168,76,0.2);
+    box-shadow: 0 2px 12px rgba(0,0,0,0.05);
+    opacity: 0;
+    animation: fadeUp 0.8s ease forwards 0.57s;
+  }
+  .streak-fire { font-size: 1.8rem; }
+  .streak-text { flex: 1; }
+  .streak-count { font-family: 'Cinzel', serif; font-size: 1.3rem; font-weight: 700; color: var(--emerald); }
+  .streak-label { font-size: 0.75rem; color: var(--muted); }
+  .progress-thin { flex: 1; height: 6px; background: rgba(13,79,53,0.1); border-radius: 3px; overflow: hidden; }
+  .progress-thin-fill { height: 100%; background: linear-gradient(90deg, var(--emerald), var(--gold)); border-radius: 3px; transition: width 1s ease; }
+
+  @keyframes fadeDown { from { opacity: 0; transform: translateY(-16px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+
+  .hidden { display: none !important; }
+  .section-panel { }
+
+  /* Mobile tweaks */
+  @media (max-width: 480px) {
+    .days-grid { gap: 4px; }
+    .day-card { min-height: 64px; padding: 5px 3px; border-radius: 10px; }
+    .day-num { font-size: 0.72rem; }
+    .day-check-item { font-size: 0.48rem; }
+    .overall-right { width: 80px; height: 80px; }
+    .overall-pct { font-size: 1.8rem; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Hero -->
+  <div class="hero">
+    <div class="bismillah">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
+    <div class="gold-line"></div>
+    <div class="hero-title">QURAN HIFZ TRACKER</div>
+    <div class="hero-subtitle">19 February — 19 March 2025 &nbsp;·&nbsp; 29 Days Journey</div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-bar">
+    <div class="stat-card">
+      <div class="stat-num" id="stat-done">0</div>
+      <div class="stat-label">Days Done</div>
+      <div class="stat-sub" id="stat-days-left">29 left</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num" id="stat-mulk">0%</div>
+      <div class="stat-label">Surah Mulk</div>
+      <div class="stat-sub">30 Verses</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num" id="stat-kahf">0%</div>
+      <div class="stat-label">Kahf 10 Verses</div>
+      <div class="stat-sub">10 Verses</div>
+    </div>
+  </div>
+
+  <!-- Overall Progress -->
+  <div class="overall-progress">
+    <div class="overall-left">
+      <div class="overall-title">Overall Progress</div>
+      <div class="overall-pct" id="overall-pct">0%</div>
+      <div class="overall-detail" id="overall-detail">0 of 58 tasks completed</div>
+    </div>
+    <div class="overall-right">
+      <svg class="donut-svg" viewBox="0 0 36 36">
+        <circle class="donut-bg" cx="18" cy="18" r="14"/>
+        <circle class="donut-fill" cx="18" cy="18" r="14" id="donut-circle"
+          stroke-dasharray="0 87.96" stroke-dashoffset="0"/>
+      </svg>
+      <div class="donut-text" id="donut-text">0%</div>
+    </div>
+  </div>
+
+  <!-- Streak -->
+  <div class="streak-box">
+    <div class="streak-fire">🔥</div>
+    <div class="streak-text">
+      <div class="streak-count"><span id="streak-count">0</span> Day Streak</div>
+      <div class="streak-label">Consecutive days completed</div>
+    </div>
+    <div class="progress-thin" style="max-width:100px;">
+      <div class="progress-thin-fill" id="streak-bar" style="width:0%"></div>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="section-tabs">
+    <button class="tab-btn active" onclick="showSection('mulk')" id="tab-mulk">
+      <span class="tab-icon">🌙</span>Surah Mulk
+    </button>
+    <button class="tab-btn" onclick="showSection('kahf')" id="tab-kahf">
+      <span class="tab-icon">📖</span>Kahf 1–10
+    </button>
+    <button class="tab-btn" onclick="showSection('both')" id="tab-both">
+      <span class="tab-icon">✨</span>Both Today
+    </button>
+  </div>
+
+  <!-- Mulk Section -->
+  <div id="section-mulk" class="section-panel">
+    <div class="section-header">
+      <div class="section-arabic">سورة الملك</div>
+      <div class="section-info">
+        <div class="section-name">Surah Al-Mulk</div>
+        <div class="section-desc">30 verses · Makki Surah · The Sovereignty</div>
+      </div>
+      <div class="section-badge" id="mulk-badge">0 / 29</div>
+    </div>
+    <div class="calendar-section">
+      <div class="week-header">
+        <div class="week-day-label">Wed</div><div class="week-day-label">Thu</div>
+        <div class="week-day-label">Fri</div><div class="week-day-label">Sat</div>
+        <div class="week-day-label">Sun</div><div class="week-day-label">Mon</div>
+        <div class="week-day-label">Tue</div>
+      </div>
+      <div class="days-grid" id="calendar-mulk"></div>
+    </div>
+  </div>
+
+  <!-- Kahf Section -->
+  <div id="section-kahf" class="section-panel hidden">
+    <div class="section-header">
+      <div class="section-arabic">سورة الكهف</div>
+      <div class="section-info">
+        <div class="section-name">Surah Al-Kahf — First 10 Verses</div>
+        <div class="section-desc">Verses 1–10 · Protection from Dajjal</div>
+      </div>
+      <div class="section-badge" id="kahf-badge">0 / 29</div>
+    </div>
+    <div class="calendar-section">
+      <div class="week-header">
+        <div class="week-day-label">Wed</div><div class="week-day-label">Thu</div>
+        <div class="week-day-label">Fri</div><div class="week-day-label">Sat</div>
+        <div class="week-day-label">Sun</div><div class="week-day-label">Mon</div>
+        <div class="week-day-label">Tue</div>
+      </div>
+      <div class="days-grid" id="calendar-kahf"></div>
+    </div>
+  </div>
+
+  <!-- Both Section -->
+  <div id="section-both" class="section-panel hidden">
+    <div class="section-header">
+      <div class="section-arabic">كلاهما</div>
+      <div class="section-info">
+        <div class="section-name">Combined View — Both Surahs</div>
+        <div class="section-desc">Days where both tasks were completed</div>
+      </div>
+      <div class="section-badge" id="both-badge">0 / 29</div>
+    </div>
+    <div class="calendar-section">
+      <div class="week-header">
+        <div class="week-day-label">Wed</div><div class="week-day-label">Thu</div>
+        <div class="week-day-label">Fri</div><div class="week-day-label">Sat</div>
+        <div class="week-day-label">Sun</div><div class="week-day-label">Mon</div>
+        <div class="week-day-label">Tue</div>
+      </div>
+      <div class="days-grid" id="calendar-both"></div>
+    </div>
+  </div>
+
+  <!-- Quote -->
+  <div class="quote-box">
+    <div class="quote-arabic">وَرَتِّلِ الْقُرْآنَ تَرْتِيلًا</div>
+    <div class="quote-text">"And recite the Quran with measured recitation."</div>
+    <div class="quote-ref">Surah Al-Muzzammil · 73:4</div>
+  </div>
+
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modal-overlay" onclick="closeModalOnOverlay(event)">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div class="modal-date" id="modal-date-label">Day 1</div>
+    <div class="modal-day-num" id="modal-day-num">February 19</div>
+    <div class="modal-divider"></div>
+
+    <div class="task-group">
+      <div class="task-group-title">
+        <span class="task-group-arabic">🌙</span> Surah Al-Mulk
+      </div>
+      <div class="task-item" id="task-mulk-read" onclick="toggleTask('mulk-read')">
+        <div class="task-checkbox" id="cb-mulk-read"></div>
+        <div class="task-label"><strong>Revision</strong> — Practiced today's portion</div>
+      </div>
+      <div class="task-item" id="task-mulk-memo" onclick="toggleTask('mulk-memo')">
+        <div class="task-checkbox" id="cb-mulk-memo"></div>
+        <div class="task-label"><strong>Memorised</strong> — Can recite without looking</div>
+      </div>
+    </div>
+
+    <div class="task-group">
+      <div class="task-group-title">
+        <span class="task-group-arabic">📖</span> Surah Al-Kahf (1–10)
+      </div>
+      <div class="task-item" id="task-kahf-read" onclick="toggleTask('kahf-read')">
+        <div class="task-checkbox" id="cb-kahf-read"></div>
+        <div class="task-label"><strong>Revision</strong> — Read & reviewed</div>
+      </div>
+      <div class="task-item" id="task-kahf-memo" onclick="toggleTask('kahf-memo')">
+        <div class="task-checkbox" id="cb-kahf-memo"></div>
+        <div class="task-label"><strong>Memorised</strong> — Can recite without looking</div>
+      </div>
+    </div>
+
+    <div class="modal-note" id="modal-note"></div>
+    <button class="modal-save" onclick="saveDay()">Save ✓</button>
+  </div>
+</div>
+
+<script>
+// ── Data ──────────────────────────────────────────────────────────────────
+const START = new Date(2025, 1, 19); // Feb 19 2025
+const END   = new Date(2025, 2, 19); // Mar 19 2025
+const TOTAL_DAYS = 29;
+
+// Each day: { mulkRead, mulkMemo, kahfRead, kahfMemo }
+let data = JSON.parse(localStorage.getItem('quran_hifz_v2') || '{}');
+
+let currentDayIndex = null;
+let tempState = {};
+
+// ── Dates ─────────────────────────────────────────────────────────────────
+function getDay(i) {
+  const d = new Date(START);
+  d.setDate(d.getDate() + i);
+  return d;
+}
+function dayKey(i) { return 'd' + i; }
+function isToday(i) {
+  const t = new Date(); const d = getDay(i);
+  return t.getFullYear()===d.getFullYear() && t.getMonth()===d.getMonth() && t.getDate()===d.getDate();
+}
+function isPast(i) { return getDay(i) < new Date(new Date().setHours(0,0,0,0)); }
+function isFuture(i) { return getDay(i) > new Date(new Date().setHours(23,59,59,999)); }
+
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const MONTHS_FULL = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+function fmtShort(d) { return `${d.getDate()} ${MONTHS[d.getMonth()]}`; }
+function fmtFull(d)  { return `${MONTHS_FULL[d.getMonth()]} ${d.getDate()}, 2025`; }
+
+// ── Build calendars ───────────────────────────────────────────────────────
+function buildCalendar(containerId, mode) {
+  const el = document.getElementById(containerId);
+  el.innerHTML = '';
+
+  // Feb 19 2025 is Wednesday = index 2 in Mon-start, but our header starts Wed
+  // so no offset needed
+  const offset = 0;
+  for (let o = 0; o < offset; o++) {
+    const ph = document.createElement('div');
+    el.appendChild(ph);
+  }
+
+  for (let i = 0; i < TOTAL_DAYS; i++) {
+    const d = getDay(i);
+    const k = dayKey(i);
+    const rec = data[k] || {};
+
+    const card = document.createElement('div');
+    card.className = 'day-card';
+    card.dataset.index = i;
+
+    if (isFuture(i)) card.classList.add('future');
+    else if (isToday(i)) card.classList.add('today');
+
+    // Determine state for coloring
+    const mulkDone = rec.mulkRead && rec.mulkMemo;
+    const kahfDone = rec.kahfRead && rec.kahfMemo;
+    const anyDone  = rec.mulkRead || rec.mulkMemo || rec.kahfRead || rec.kahfMemo;
+
+    if (!isFuture(i) && !isToday(i)) {
+      if (mode === 'mulk') {
+        if (mulkDone) card.classList.add('completed-all');
+        else if (rec.mulkRead || rec.mulkMemo) card.classList.add('completed-partial');
+        else card.classList.add('missed');
+      } else if (mode === 'kahf') {
+        if (kahfDone) card.classList.add('completed-all');
+        else if (rec.kahfRead || rec.kahfMemo) card.classList.add('completed-partial');
+        else card.classList.add('missed');
+      } else {
+        if (mulkDone && kahfDone) card.classList.add('completed-all');
+        else if (anyDone) card.classList.add('completed-partial');
+        else card.classList.add('missed');
+      }
+    }
+
+    card.innerHTML = `
+      <div class="day-num">Day ${i+1}</div>
+      <div class="day-date-small">${fmtShort(d)}</div>
+      <div class="day-checks">
+        <div class="day-check-item ${rec.mulkRead ? 'done' : ''}">
+          <div class="check-dot ${rec.mulkRead ? 'done' : ''}"></div>M.Rev
+        </div>
+        <div class="day-check-item ${rec.mulkMemo ? 'done' : ''}">
+          <div class="check-dot ${rec.mulkMemo ? 'done' : ''}"></div>M.Mem
+        </div>
+        <div class="day-check-item ${rec.kahfRead ? 'done' : ''}">
+          <div class="check-dot ${rec.kahfRead ? 'kahf' : ''}"></div>K.Rev
+        </div>
+        <div class="day-check-item ${rec.kahfMemo ? 'done' : ''}">
+          <div class="check-dot ${rec.kahfMemo ? 'kahf' : ''}"></div>K.Mem
+        </div>
+      </div>
+    `;
+
+    if (!isFuture(i)) {
+      card.addEventListener('click', () => openModal(i));
+    }
+    el.appendChild(card);
+  }
+}
+
+function buildAll() {
+  buildCalendar('calendar-mulk', 'mulk');
+  buildCalendar('calendar-kahf', 'kahf');
+  buildCalendar('calendar-both', 'both');
+}
+
+// ── Stats ─────────────────────────────────────────────────────────────────
+function updateStats() {
+  let mulkDays=0, kahfDays=0, bothDays=0, totalTasks=0;
+  const maxTasks = TOTAL_DAYS * 4;
+  let streak=0, tempStreak=0;
+  const today = new Date(new Date().setHours(23,59,59,999));
+
+  for (let i = 0; i < TOTAL_DAYS; i++) {
+    const d = getDay(i);
+    if (d > today) continue;
+    const k = dayKey(i);
+    const rec = data[k] || {};
+    const mulkDone = rec.mulkRead && rec.mulkMemo;
+    const kahfDone = rec.kahfRead && rec.kahfMemo;
+    if (mulkDone) mulkDays++;
+    if (kahfDone) kahfDays++;
+    if (mulkDone && kahfDone) { bothDays++; tempStreak++; streak = Math.max(streak, tempStreak); }
+    else tempStreak = 0;
+    if (rec.mulkRead) totalTasks++;
+    if (rec.mulkMemo) totalTasks++;
+    if (rec.kahfRead) totalTasks++;
+    if (rec.kahfMemo) totalTasks++;
+  }
+
+  // Days elapsed
+  const now = new Date(); const elapsed = Math.min(TOTAL_DAYS,
+    Math.max(0, Math.floor((now - START) / 86400000) + 1));
+
+  document.getElementById('stat-done').textContent = bothDays;
+  document.getElementById('stat-days-left').textContent = (TOTAL_DAYS - elapsed) + ' left';
+  document.getElementById('stat-mulk').textContent = Math.round(mulkDays/TOTAL_DAYS*100) + '%';
+  document.getElementById('stat-kahf').textContent = Math.round(kahfDays/TOTAL_DAYS*100) + '%';
+
+  const pct = Math.round(totalTasks / maxTasks * 100);
+  document.getElementById('overall-pct').textContent = pct + '%';
+  document.getElementById('overall-detail').textContent = `${totalTasks} of ${maxTasks} tasks completed`;
+  document.getElementById('donut-text').textContent = pct + '%';
+
+  const circ = 2 * Math.PI * 14; // 87.96
+  document.getElementById('donut-circle').setAttribute('stroke-dasharray',
+    `${(pct/100*circ).toFixed(2)} ${circ.toFixed(2)}`);
+
+  document.getElementById('mulk-badge').textContent = `${mulkDays} / ${TOTAL_DAYS}`;
+  document.getElementById('kahf-badge').textContent = `${kahfDays} / ${TOTAL_DAYS}`;
+  document.getElementById('both-badge').textContent = `${bothDays} / ${TOTAL_DAYS}`;
+
+  document.getElementById('streak-count').textContent = streak;
+  document.getElementById('streak-bar').style.width = Math.round(streak/TOTAL_DAYS*100) + '%';
+}
+
+// ── Modal ─────────────────────────────────────────────────────────────────
+function openModal(i) {
+  currentDayIndex = i;
+  const d = getDay(i);
+  const k = dayKey(i);
+  const rec = data[k] || {};
+  tempState = { mulkRead: !!rec.mulkRead, mulkMemo: !!rec.mulkMemo, kahfRead: !!rec.kahfRead, kahfMemo: !!rec.kahfMemo };
+
+  document.getElementById('modal-date-label').textContent = `Day ${i+1} of ${TOTAL_DAYS}`;
+  document.getElementById('modal-day-num').textContent = fmtFull(d);
+
+  const note = isToday(i) ? "📍 Today's session" : isPast(i) ? "✏️ Editing past day" : "";
+  document.getElementById('modal-note').textContent = note;
+
+  renderModal();
+  document.getElementById('modal-overlay').classList.add('open');
+}
+
+function renderModal() {
+  const tasks = ['mulk-read','mulk-memo','kahf-read','kahf-memo'];
+  const keys  = ['mulkRead','mulkMemo','kahfRead','kahfMemo'];
+  tasks.forEach((t, idx) => {
+    const item = document.getElementById('task-' + t);
+    const cb   = document.getElementById('cb-' + t);
+    const val  = tempState[keys[idx]];
+    item.className = 'task-item' + (val ? (idx < 2 ? ' checked' : ' checked-gold') : '');
+    cb.textContent = val ? '✓' : '';
+  });
+}
+
+function toggleTask(key) {
+  const map = { 'mulk-read':'mulkRead','mulk-memo':'mulkMemo','kahf-read':'kahfRead','kahf-memo':'kahfMemo' };
+  tempState[map[key]] = !tempState[map[key]];
+  renderModal();
+}
+
+function saveDay() {
+  const k = dayKey(currentDayIndex);
+  data[k] = { ...tempState };
+  localStorage.setItem('quran_hifz_v2', JSON.stringify(data));
+  closeModal();
+  buildAll();
+  updateStats();
+}
+
+function closeModal() {
+  document.getElementById('modal-overlay').classList.remove('open');
+  currentDayIndex = null;
+}
+
+function closeModalOnOverlay(e) {
+  if (e.target === document.getElementById('modal-overlay')) closeModal();
+}
+
+// ── Tabs ──────────────────────────────────────────────────────────────────
+function showSection(name) {
+  ['mulk','kahf','both'].forEach(s => {
+    document.getElementById('section-' + s).classList.toggle('hidden', s !== name);
+    document.getElementById('tab-' + s).classList.toggle('active', s === name);
+  });
+}
+
+// ── PWA Install ───────────────────────────────────────────────────────────
+let deferredPrompt = null;
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js')
+    .then(() => console.log('SW registered'))
+    .catch(e => console.log('SW error', e));
+}
+
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById('install-banner').style.display = 'flex';
+});
+
+function installApp() {
+  if (deferredPrompt) {
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.then(() => {
+      deferredPrompt = null;
+      document.getElementById('install-banner').style.display = 'none';
+    });
+  }
+}
+
+window.addEventListener('appinstalled', () => {
+  document.getElementById('install-banner').style.display = 'none';
+});
+
+// ── Init ──────────────────────────────────────────────────────────────────
+buildAll();
+updateStats();
+</script>
+<!-- Install Banner -->
+<div id="install-banner" style="
+  display:none; position:fixed; bottom:20px; left:50%; transform:translateX(-50%);
+  background:linear-gradient(135deg,#0d4f35,#1a6b47); color:#fff;
+  border-radius:16px; padding:14px 20px; gap:14px; align-items:center;
+  box-shadow:0 8px 32px rgba(13,79,53,0.4); z-index:999; max-width:340px; width:90%;
+  border:1px solid rgba(201,168,76,0.3); animation: slideUp 0.4s ease;">
+  <span style="font-size:1.8rem;">📲</span>
+  <div style="flex:1;">
+    <div style="font-family:'Cinzel',serif;font-size:0.85rem;font-weight:700;color:#e8c97a;">Install App</div>
+    <div style="font-size:0.72rem;opacity:0.8;margin-top:2px;">Home screen par add karein</div>
+  </div>
+  <button onclick="installApp()" style="
+    background:linear-gradient(135deg,#c9a84c,#e8c97a); color:#0d3d22;
+    border:none; border-radius:10px; padding:8px 16px;
+    font-family:'Cinzel',serif; font-size:0.78rem; font-weight:700;
+    cursor:pointer; white-space:nowrap;">Install ✓</button>
+  <button onclick="this.parentElement.style.display='none'" style="
+    background:rgba(255,255,255,0.15); border:none; border-radius:8px;
+    color:#fff; padding:8px 10px; cursor:pointer; font-size:0.8rem;">✕</button>
+</div>
+<style>
+@keyframes slideUp { from { transform: translateX(-50%) translateY(20px); opacity:0; } to { transform: translateX(-50%) translateY(0); opacity:1; } }
+</style>
+
+</body>
+</html>
